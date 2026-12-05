@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Philippine ROCC Self-Audit Checklist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom smooth transitions for accordion and buttons */
+    .accordion-content {
+      transition: max-height 0.25s ease-out, opacity 0.2s ease-out;
+    }
+
+    /* Hide scrollbar for horizontal filter strip */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Print styling for clean report export */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .sticky-scoreboard {
+        position: static !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .audit-card {
+        break-inside: avoid;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        margin-bottom: 8px !important;
+      }
+      details[open] summary ~ * {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-24 antialiased">
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-xl transition-opacity duration-200 flex items-center gap-2 max-w-[90vw]">
+    <span id="toast-icon">✓</span>
+    <span id="toast-msg">Draft saved locally</span>
+  </div>
+
+  <!-- Custom Confirmation Modal (replaces alert/confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
+      <h3 id="modal-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+      <p id="modal-body" class="text-sm text-slate-600 mt-1.5 leading-relaxed">Are you sure you want to proceed?</p>
+      <div class="mt-5 flex gap-2.5 justify-end">
+        <button id="modal-cancel" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition">
+          Cancel
+        </button>
+        <button id="modal-confirm" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 active:scale-[0.98] transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Modal for Copy / Share -->
+  <div id="summary-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">ROCC Walkthrough Summary</h3>
+          <p class="text-xs text-slate-500">Ready to paste into Viber, WhatsApp, or Email</p>
+        </div>
+        <button id="close-summary-btn" type="button" class="p-2 rounded-xl text-slate-500 hover:bg-slate-100">
+          ✕
+        </button>
+      </div>
+      <textarea id="summary-text" readonly class="mt-3 w-full flex-1 min-h-[240px] p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none"></textarea>
+      <div class="mt-4 flex flex-wrap gap-2 justify-end">
+        <button id="print-report-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition flex items-center gap-1.5">
+          <span>🖨️</span> Print / PDF
+        </button>
+        <button id="copy-summary-btn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition flex items-center gap-1.5">
+          <span>📋</span> Copy Text
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE STICKY SCOREBOARD -->
+  <header class="sticky-scoreboard sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3.5 py-2.5">
+      <!-- Top Row: Title + Overall Rating Badge -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-900 text-white tracking-wide">PH ROCC</span>
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Self-Audit Walkthrough</h1>
+          </div>
+          <p id="scoreboard-subtitle" class="text-[11px] text-slate-500 truncate mt-0.5">0 of 19 checkpoints evaluated</p>
+        </div>
+
+        <!-- Overall Status Badge -->
+        <div id="overall-badge" class="shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide uppercase border flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border-emerald-200">
+          <span id="overall-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="overall-label">AT STANDARD</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-2 w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+        <div id="progress-bar" class="bg-indigo-600 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- Live Deviation Counters -->
+      <div class="mt-2 grid grid-cols-3 gap-1.5 text-center">
+        <div id="stat-l3-box" class="rounded-lg px-2 py-1 bg-slate-50 border border-slate-200">
+          <div class="text-[10px] font-semibold uppercase text-slate-500">L3 Gatekeeper</div>
+          <div id="stat-l3" class="text-xs sm:text-sm font-extrabold text-slate-900">0 Fails <span class="font-normal text-slate-400">(0 max)</span></div>
+        </div>
+        <div id="stat-fs-box" class="rounded-lg px-2 py-1 bg-slate-50 border border-slate-200">
+          <div class="text-[10px] font-semibold uppercase text-slate-500">Food Safety</div>
+          <div id="stat-fs" class="text-xs sm:text-sm font-extrabold text-slate-900">0 L2 · 0/9 L1</div>
+        </div>
+        <div id="stat-bs-box" class="rounded-lg px-2 py-1 bg-slate-50 border border-slate-200">
+          <div class="text-[10px] font-semibold uppercase text-slate-500">Brand Std</div>
+          <div id="stat-bs" class="text-xs sm:text-sm font-extrabold text-slate-900">0 L2 · 0/7 L1</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-3xl mx-auto px-3.5 pt-4 space-y-4">
+
+    <!-- 1. STORE & SHIFT METADATA CARD -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <span>🏪</span> Store & Shift Details
+        </h2>
+        <span id="autosave-indicator" class="text-[11px] font-medium text-slate-400">Auto-saving enabled</span>
+      </div>
+      <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="meta-store" class="block text-xs font-semibold text-slate-600 mb-1">Store Name / Code</label>
+          <input id="meta-store" type="text" placeholder="e.g., SM North EDSA #104" class="meta-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none" />
+        </div>
+        <div>
+          <label for="meta-franchisee" class="block text-xs font-semibold text-slate-600 mb-1">Franchisee / Operator</label>
+          <input id="meta-franchisee" type="text" placeholder="e.g., Corporate / Golden Arches Dev." class="meta-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none" />
+        </div>
+        <div>
+          <label for="meta-datetime" class="block text-xs font-semibold text-slate-600 mb-1">Date & Time of Walkthrough</label>
+          <input id="meta-datetime" type="datetime-local" class="meta-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none" />
+        </div>
+        <div>
+          <label for="meta-mod" class="block text-xs font-semibold text-slate-600 mb-1">Manager on Duty (MOD)</label>
+          <input id="meta-mod" type="text" placeholder="Full Name / Shift Lead" class="meta-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none" />
+        </div>
+        <div class="sm:col-span-2">
+          <label for="meta-auditor" class="block text-xs font-semibold text-slate-600 mb-1">Auditor / RGM / Area Coach</label>
+          <input id="meta-auditor" type="text" placeholder="Name of person conducting check" class="meta-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- FILTER PILLS BAR -->
+    <div class="no-print sticky top-[116px] sm:top-[120px] z-30 -mx-3.5 px-3.5 py-2 bg-slate-100/95 backdrop-blur-xs border-y border-slate-200/80">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="filter-bar">
+        <button type="button" data-filter="all" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shadow-xs transition">
+          All Items (<span id="count-all">19</span>)
+        </button>
+        <button type="button" data-filter="unchecked" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+          Unchecked (<span id="count-unchecked">19</span>)
+        </button>
+        <button type="button" data-filter="failed" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+          Failed Only (<span id="count-failed">0</span>)
+        </button>
+        <button type="button" data-filter="l3" class="filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition">
+          L3 Gatekeepers (<span id="count-l3">5</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- DYNAMIC CHECKLIST SECTIONS CONTAINER -->
+    <div id="checklist-container" class="space-y-4"></div>
+
+    <!-- EMPTY FILTER STATE -->
+    <div id="empty-filter-state" class="hidden bg-white rounded-2xl border border-slate-200 p-8 text-center">
+      <div class="text-3xl mb-2">✅</div>
+      <h3 class="text-base font-bold text-slate-900">No items match this filter</h3>
+      <p class="text-xs text-slate-500 mt-1">Switch back to "All Items" to view the full ROCC checklist.</p>
+      <button type="button" id="reset-filter-btn" class="mt-4 px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">
+        Show All Items
+      </button>
+    </div>
+
+    <!-- 4. ACTION PLAN & SIGN-OFF SECTION -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <span>📋</span> Action Plan & Sign-Off
+        </h2>
+        <span id="failed-summary-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">0 Deviations</span>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Auto-Aggregated Failed Items -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-2">
+            Auto-Detected Deviations & Immediate Corrective Actions
+          </label>
+          <div id="aggregated-failures" class="space-y-2">
+            <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3.5 text-xs text-slate-500 text-center">
+              No failed checkpoints recorded yet. Any item marked <strong>Fail</strong> will automatically appear here.
+            </div>
+          </div>
+        </div>
+
+        <!-- Priority 24-48 Hour Fixes -->
+        <div>
+          <label for="priority-fixes" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+            Priority 24–48 Hour Action Items & Follow-Up Owner
+          </label>
+          <textarea id="priority-fixes" rows="3" placeholder="1. Repair walk-in chiller door gasket (RGM - due tomorrow 2PM)&#10;2. Renew expiring staff health card at City Health Office..." class="meta-input w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"></textarea>
+        </div>
+
+        <!-- Signatures -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="sig-mod" class="block text-xs font-semibold text-slate-600 mb-1">MOD Digital Sign-Off (Typed Name)</label>
+            <input id="sig-mod" type="text" placeholder="Type MOD full name to sign" class="meta-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label for="sig-auditor" class="block text-xs font-semibold text-slate-600 mb-1">Auditor / RGM Sign-Off (Typed Name)</label>
+            <input id="sig-auditor" type="text" placeholder="Type Auditor full name to sign" class="meta-input w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM FIXED ACTION BAR -->
+  <footer class="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3.5 py-2.5 shadow-lg">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <button id="reset-btn" type="button" class="px-3 py-2.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 active:scale-[0.98] transition">
+        Reset
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="save-draft-btn" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 active:scale-[0.98] transition">
+          💾 Save Draft
+        </button>
+        <button id="export-btn" type="button" class="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs active:scale-[0.98] transition flex items-center gap-1.5">
+          <span>📤</span> Export / Summary
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. PHILIPPINE ROCC AUDIT DATA DEFINITION
+    // =========================================================================
+    const ROCC_SECTIONS = [
+      {
+        id: 'sec-l3',
+        title: 'Section 1: Critical Zero-Tolerance Gatekeepers',
+        subtitle: 'L3 Check — Any single failure results in an automatic UNDERPERFORMING rating',
+        category: 'L3',
+        badgeText: 'ZERO TOLERANCE',
+        badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
+        items: [
+          {
+            id: 'l3-permits',
+            area: 'Regulatory Permits & Health Cards',
+            severity: 'L3',
+            category: 'L3',
+            standard: "Valid Mayor's/Business Permit, DOH Sanitary Permit, and active local Health Certificates (with updated stool/chest X-ray clearances) available on site for all active team members."
+          },
+          {
+            id: 'l3-illness',
+            area: 'Illness & Exclusion',
+            severity: 'L3',
+            category: 'L3',
+            standard: 'Zero team members working with symptoms of foodborne illness (diarrhea, vomiting, fever/sore throat, jaundice, or uncovered infected cuts).'
+          },
+          {
+            id: 'l3-water',
+            area: 'Potable Water & Utilities',
+            severity: 'L3',
+            category: 'L3',
+            standard: 'Continuous supply of clean, potable running water (with current water potability test certificate); functional hot water for handwashing/warewashing; uninterrupted power; no sewage backup.'
+          },
+          {
+            id: 'l3-pest',
+            area: 'Pest Infestation',
+            severity: 'L3',
+            category: 'L3',
+            standard: 'Zero live or dead cockroaches, rodents, or flies inside kitchen, dry storage, prep, or dining areas; current pest control service log on file.'
+          },
+          {
+            id: 'l3-suppliers',
+            area: 'Approved Suppliers & Expiry',
+            severity: 'L3',
+            category: 'L3',
+            standard: '100% of commissary and dry goods sourced from brand-approved suppliers; zero expired or spoiled food items in active storage or prep.'
+          }
+        ]
+      },
+      {
+        id: 'sec-fs',
+        title: 'Section 2: Food Safety & Sanitation',
+        subtitle: 'Benchmark: 0 L3, 0 L2 fails, and ≤ 9 L1 deviation points',
+        category: 'FS',
+        badgeText: 'FOOD SAFETY',
+        badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
+        items: [
+          {
+            id: 'fs-handwash',
+            area: 'Handwashing Stations',
+            severity: 'L2',
+            category: 'FS',
+            standard: 'Dedicated handwashing sinks unobstructed, stocked with antibacterial liquid soap and single-use paper towels (or functional hand dryer); 20-second handwash rule strictly observed.'
+          },
+          {
+            id: 'fs-grooming',
+            area: 'Grooming & PPE',
+            severity: 'L1',
+            category: 'FS',
+            standard: 'Clean uniforms, hairnets/caps completely covering hair, trimmed/unpolished nails, zero jewelry (except plain wedding band), blue/detectable bandages covered with disposable gloves.'
+          },
+          {
+            id: 'fs-cold',
+            area: 'Cold Chain & Chiller Temps',
+            severity: 'L2',
+            category: 'FS',
+            standard: 'Walk-in chillers, reach-ins, and make-table cold wells maintaining ≤ 5°C (41°F); walk-in freezers maintaining ≤ -18°C (0°F); calibrated digital thermometers present.'
+          },
+          {
+            id: 'fs-hot',
+            area: 'Hot Holding & Timers',
+            severity: 'L2',
+            category: 'FS',
+            standard: 'Cooked chicken, rice, gravies, and sides held at ≥ 60°C (140°F) with active, accurate hold-time tags/timers (within maximum 4-hour shelf life).'
+          },
+          {
+            id: 'fs-thawing',
+            area: 'Thawing & Core Cooking',
+            severity: 'L2',
+            category: 'FS',
+            standard: 'Frozen poultry/meats thawed exclusively inside walk-in chillers (never in standing water or at ambient kitchen temp); internal cook temp verified via calibrated probe thermometer (≥ 74°C / 165°F).'
+          },
+          {
+            id: 'fs-crosscontam',
+            area: 'Cross-Contamination Control',
+            severity: 'L2',
+            category: 'FS',
+            standard: 'Raw marinated chicken stored strictly below ready-to-eat items; color-coded tongs, utensils, and wiping cloths (raw vs. cooked) properly segregated in sanitizer buckets.'
+          },
+          {
+            id: 'fs-fifo',
+            area: 'FIFO & Day-Dot Labeling',
+            severity: 'L1',
+            category: 'FS',
+            standard: 'All thawed, opened, and prepped batches labeled with prep time/date and discard time/date; strict First-In, First-Out rotation; all stock elevated at least 6 inches (15 cm) off the floor.'
+          },
+          {
+            id: 'fs-warewash',
+            area: 'Warewashing & Sanitizer',
+            severity: 'L1',
+            category: 'FS',
+            standard: '3-compartment sink (Wash–Rinse–Sanitize) set up properly; quaternary ammonium or chlorine sanitizer at approved ppm concentration verified with test strips.'
+          },
+          {
+            id: 'fs-grease',
+            area: 'Grease Trap & Facility',
+            severity: 'L1',
+            category: 'FS',
+            standard: 'Grease trap clean and regularly pumped/logged; floor drains clear; self-closing back doors sealed; functional air curtains/fly zappers; walls, tiles, and ceiling vents clean.'
+          }
+        ]
+      },
+      {
+        id: 'sec-bs',
+        title: 'Section 3: Brand Standards & Store Execution',
+        subtitle: 'Benchmark: 0 L3, 0 L2 fails, and ≤ 7 L1 deviation points',
+        category: 'BS',
+        badgeText: 'BRAND STANDARDS',
+        badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
+        items: [
+          {
+            id: 'bs-breading',
+            area: 'Breading & Frying Execution',
+            severity: 'L1',
+            category: 'BS',
+            standard: 'Sifting, dipping, and breading fold/press procedures executed to standard; frying oil filtered on schedule; oil quality (TPM/color) within spec; correct drop sizes and cook cycles followed.'
+          },
+          {
+            id: 'bs-product',
+            area: 'Core Product & Rice Quality',
+            severity: 'L1',
+            category: 'BS',
+            standard: 'Fried chicken, burgers, sides, and steamed rice meet gold-standard appearance, crispness, temperature, and portion weight; zero dried-out or over-held product in warmer.'
+          },
+          {
+            id: 'bs-equipment',
+            area: 'Equipment & Smallwares',
+            severity: 'L1',
+            category: 'BS',
+            standard: 'Door gaskets intact, ice machine interior clean/sanitized, beverage dispenser nozzles sanitized, holding cabinets clean; zero cracked pans or worn-out tongs.'
+          },
+          {
+            id: 'bs-foh',
+            area: 'Front-of-House & Restrooms',
+            severity: 'L1',
+            category: 'BS',
+            standard: 'Counter, dining tables, high chairs, and customer restrooms clean, sanitized, odor-free, and fully stocked; waste segregation bins (Biodegradable / Non-Biodegradable) clean and not overflowing.'
+          },
+          {
+            id: 'bs-service',
+            area: 'Speed of Service & Hospitality',
+            severity: 'L1',
+            category: 'BS',
+            standard: 'Friendly greeting upon entry, accurate order taking/upselling, and order assembly/dispatch within target service time benchmarks.'
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'ph_rocc_audit_draft_v1';
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let state = {
+      meta: {
+        store: '',
+        franchisee: '',
+        datetime: getLocalDateTimeString(),
+        mod: '',
+        auditor: '',
+        priorityFixes: '',
+        sigMod: '',
+        sigAuditor: ''
+      },
+      // responses: { [itemId]: { status: 'pass'|'fail'|'na'|null, note: string, noteOpen: boolean } }
+      responses: {},
+      collapsedSections: {},
+      activeFilter: 'all'
+    };
+
+    function getLocalDateTimeString() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      const localISOTime = new Date(now - offsetMs).toISOString().slice(0, 16);
+      return localISOTime;
+    }
+
+    function initDefaultResponses() {
+      ROCC_SECTIONS.forEach(sec => {
+        sec.items.forEach(item => {
+          if (!state.responses[item.id]) {
+            state.responses[item.id] = { status: null, note: '', noteOpen: false };
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 3. PERSISTENCE (LOCALSTORAGE)
+    // =========================================================================
+    function saveState(showFeedback = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const indicator = document.getElementById('autosave-indicator');
+        if (indicator) {
+          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          indicator.textContent = `Saved ${timeStr}`;
+        }
+        if (showFeedback) {
+          showToast('Walkthrough draft saved to device', '💾');
+        }
+      } catch (e) {
+        console.error('Failed to save draft:', e);
+        if (showFeedback) showToast('Unable to save draft (storage full)', '⚠️');
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.meta = { ...state.meta, ...(parsed.meta || {}) };
+          if (!state.meta.datetime) state.meta.datetime = getLocalDateTimeString();
+          state.responses = parsed.responses || {};
+          state.collapsedSections = parsed.collapsedSections || {};
+          state.activeFilter = parsed.activeFilter || 'all';
+        }
+      } catch (e) {
+        console.error('Failed to load draft:', e);
+      }
+      initDefaultResponses();
+    }
+
+    // =========================================================================
+    // 4. SCORING & EVALUATION ENGINE
+    // =========================================================================
+    function calculateMetrics() {
+      let totalItems = 0;
+      let evaluatedCount = 0;
+      let uncheckedCount = 0;
+      let l3Total = 0;
+      let l3Fails = 0;
+
+      let fsL1Fails = 0;
+      let fsL2Fails = 0;
+
+      let bsL1Fails = 0;
+      let bsL2Fails = 0;
+
+      const failedItems = [];
+
+      ROCC_SECTIONS.forEach(sec => {
+        sec.items.forEach(item => {
+          totalItems++;
+          if (item.severity === 'L3') l3Total++;
+
+          const resp = state.responses[item.id] || { status: null, note: '' };
+          if (resp.status) {
+            evaluatedCount++;
+          } else {
+            uncheckedCount++;
+          }
+
+          if (resp.status === 'fail') {
+            failedItems.push({ ...item, sectionTitle: sec.title, note: resp.note });
+
+            if (item.severity === 'L3') {
+              l3Fails++;
+            } else if (item.category === 'FS') {
+              if (item.severity === 'L2') fsL2Fails++;
+              if (item.severity === 'L1') fsL1Fails++;
+            } else if (item.category === 'BS') {
+              if (item.severity === 'L2') bsL2Fails++;
+              if (item.severity === 'L1') bsL1Fails++;
+            }
+          }
+        });
+      });
+
+      // Underperforming triggers:
+      // 1. Any L3 Gatekeeper Fail
+      // 2. Any L2 Major Fail
+      // 3. Food Safety L1 points > 9
+      // 4. Brand Standards L1 points > 7
+      const isUnderperforming =
+        l3Fails > 0 ||
+        fsL2Fails > 0 ||
+        bsL2Fails > 0 ||
+        fsL1Fails > 9 ||
+        bsL1Fails > 7;
+
+      return {
+        totalItems,
+        evaluatedCount,
+        uncheckedCount,
+        l3Total,
+        l3Fails,
+        fsL1Fails,
+        fsL2Fails,
+        bsL1Fails,
+        bsL2Fails,
+        failedItems,
+        isUnderperforming
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDERING & UI UPDATES
+    // =========================================================================
+    function renderMetadataInputs() {
+      document.getElementById('meta-store').value = state.meta.store || '';
+      document.getElementById('meta-franchisee').value = state.meta.franchisee || '';
+      document.getElementById('meta-datetime').value = state.meta.datetime || getLocalDateTimeString();
+      document.getElementById('meta-mod').value = state.meta.mod || '';
+      document.getElementById('meta-auditor').value = state.meta.auditor || '';
+      document.getElementById('priority-fixes').value = state.meta.priorityFixes || '';
+      document.getElementById('sig-mod').value = state.meta.sigMod || '';
+      document.getElementById('sig-auditor').value = state.meta.sigAuditor || '';
+    }
+
+    function updateScoreboardAndSummary() {
+      const m = calculateMetrics();
+
+      // Update Progress & Subtitle
+      const pct = m.totalItems > 0 ? Math.round((m.evaluatedCount / m.totalItems) * 100) : 0;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('scoreboard-subtitle').textContent =
+        `${m.evaluatedCount} of ${m.totalItems} checkpoints evaluated (${pct}%)`;
+
+      // Update Overall Status Badge
+      const badge = document.getElementById('overall-badge');
+      const dot = document.getElementById('overall-dot');
+      const label = document.getElementById('overall-label');
+
+      if (m.isUnderperforming) {
+        badge.className = 'shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide uppercase border flex items-center gap-1.5 bg-rose-50 text-rose-700 border-rose-300 shadow-xs';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse';
+        label.textContent = 'UNDERPERFORMING';
+      } else {
+        badge.className = 'shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold tracking-wide uppercase border flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border-emerald-200';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        label.textContent = 'AT STANDARD';
+      }
+
+      // Update Stat Boxes
+      const l3Box = document.getElementById('stat-l3-box');
+      const l3Text = document.getElementById('stat-l3');
+      l3Text.innerHTML = `${m.l3Fails} Fail${m.l3Fails === 1 ? '' : 's'} <span class="font-normal text-slate-400">(0 max)</span>`;
+      l3Box.className = m.l3Fails > 0
+        ? 'rounded-lg px-2 py-1 bg-rose-50 border border-rose-300 text-rose-800'
+        : 'rounded-lg px-2 py-1 bg-slate-50 border border-slate-200';
+
+      const fsBox = document.getElementById('stat-fs-box');
+      const fsText = document.getElementById('stat-fs');
+      const fsOver = m.fsL2Fails > 0 || m.fsL1Fails > 9;
+      fsText.textContent = `${m.fsL2Fails} L2 · ${m.fsL1Fails}/9 L1`;
+      fsBox.className = fsOver
+        ? 'rounded-lg px-2 py-1 bg-rose-50 border border-rose-300 text-rose-800'
+        : 'rounded-lg px-2 py-1 bg-slate-50 border border-slate-200';
+
+      const bsBox = document.getElementById('stat-bs-box');
+      const bsText = document.getElementById('stat-bs');
+      const bsOver = m.bsL2Fails > 0 || m.bsL1Fails > 7;
+      bsText.textContent = `${m.bsL2Fails} L2 · ${m.bsL1Fails}/7 L1`;
+      bsBox.className = bsOver
+        ? 'rounded-lg px-2 py-1 bg-rose-50 border border-rose-300 text-rose-800'
+        : 'rounded-lg px-2 py-1 bg-slate-50 border border-slate-200';
+
+      // Update Filter Counts
+      document.getElementById('count-all').textContent = m.totalItems;
+      document.getElementById('count-unchecked').textContent = m.uncheckedCount;
+      document.getElementById('count-failed').textContent = m.failedItems.length;
+      document.getElementById('count-l3').textContent = m.l3Total;
+
+      // Update Filter Pill Active Styling
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const isActive = btn.dataset.filter === state.activeFilter;
+        if (isActive) {
+          btn.className = 'filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shadow-xs transition';
+        } else {
+          btn.className = 'filter-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition';
+        }
+      });
+
+      // Update Aggregated Failures in Action Plan
+      const failedBadge = document.getElementById('failed-summary-badge');
+      failedBadge.textContent = `${m.failedItems.length} Deviation${m.failedItems.length === 1 ? '' : 's'}`;
+      failedBadge.className = m.failedItems.length > 0
+        ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800'
+        : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+
+      const aggContainer = document.getElementById('aggregated-failures');
+      if (m.failedItems.length === 0) {
+        aggContainer.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3.5 text-xs text-slate-500 text-center">
+            No failed checkpoints recorded yet. Any item marked <strong>Fail</strong> will automatically appear here.
+          </div>
+        `;
+      } else {
+        aggContainer.innerHTML = m.failedItems.map(item => {
+          const sevBadge = getSeverityBadgeHTML(item.severity);
+          const noteText = item.note && item.note.trim()
+            ? `<p class="mt-1.5 text-xs text-slate-700 bg-white px-2.5 py-1.5 rounded-lg border border-rose-200"><span class="font-semibold text-rose-700">Corrective Action:</span> ${escapeHTML(item.note)}</p>`
+            : `<p class="mt-1 text-[11px] italic text-rose-600">No corrective action note entered yet — tap item above to log fix.</p>`;
+          return `
+            <div class="rounded-xl border border-rose-200 bg-rose-50/60 p-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-900">${escapeHTML(item.area)}</span>
+                ${sevBadge}
+              </div>
+              ${noteText}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function getSeverityBadgeHTML(severity) {
+      if (severity === 'L3') {
+        return `<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-rose-600 text-white tracking-wide">L3 CRITICAL</span>`;
+      }
+      if (severity === 'L2') {
+        return `<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">L2 MAJOR</span>`;
+      }
+      return `<span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300">L1 MINOR</span>`;
+    }
+
+    function itemMatchesFilter(item) {
+      const resp = state.responses[item.id] || { status: null };
+      if (state.activeFilter === 'all') return true;
+      if (state.activeFilter === 'unchecked') return !resp.status;
+      if (state.activeFilter === 'failed') return resp.status === 'fail';
+      if (state.activeFilter === 'l3') return item.severity === 'L3';
+      return true;
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      const emptyState = document.getElementById('empty-filter-state');
+      let totalVisibleItems = 0;
+
+      const sectionsHTML = ROCC_SECTIONS.map(sec => {
+        const visibleItems = sec.items.filter(itemMatchesFilter);
+        totalVisibleItems += visibleItems.length;
+
+        if (visibleItems.length === 0) return '';
+
+        const isCollapsed = !!state.collapsedSections[sec.id];
+        const secPassCount = sec.items.filter(i => state.responses[i.id]?.status === 'pass').length;
+        const secFailCount = sec.items.filter(i => state.responses[i.id]?.status === 'fail').length;
+        const secCheckedCount = sec.items.filter(i => !!state.responses[i.id]?.status).length;
+
+        const itemsHTML = visibleItems.map(item => {
+          const resp = state.responses[item.id] || { status: null, note: '', noteOpen: false };
+          const isPass = resp.status === 'pass';
+          const isFail = resp.status === 'fail';
+          const isNA = resp.status === 'na';
+
+          let cardBorder = 'border-slate-200 bg-white';
+          if (isFail) cardBorder = 'border-rose-300 bg-rose-50/30 ring-1 ring-rose-200';
+          else if (isPass) cardBorder = 'border-emerald-200 bg-emerald-50/20';
+
+          const showNoteBox = isFail || resp.noteOpen || (resp.note && resp.note.trim().length > 0);
+
+          return `
+            <article class="audit-card rounded-2xl border ${cardBorder} p-3.5 shadow-2xs transition-colors" data-item-id="${item.id}">
+              <!-- Top Row: Area Title + Severity Pill -->
+              <div class="flex items-start justify-between gap-2.5">
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${escapeHTML(item.area)}</h3>
+                ${getSeverityBadgeHTML(item.severity)}
+              </div>
+
+              <!-- Standard Description -->
+              <p class="mt-1.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+                ${escapeHTML(item.standard)}
+              </p>
+
+              <!-- Thumb-Friendly Action Controls -->
+              <div class="mt-3 grid grid-cols-3 gap-2 no-print">
+                <button type="button" data-action="status" data-item-id="${item.id}" data-value="pass"
+                  class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border transition active:scale-[0.97] flex items-center justify-center gap-1 ${
+                    isPass
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:border-emerald-300'
+                  }">
+                  <span>✓</span> Pass
+                </button>
+
+                <button type="button" data-action="status" data-item-id="${item.id}" data-value="fail"
+                  class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border transition active:scale-[0.97] flex items-center justify-center gap-1 ${
+                    isFail
+                      ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                      : 'bg-white text-slate-700 border-slate-300 hover:bg-rose-50 hover:border-rose-300'
+                  }">
+                  <span>✕</span> Fail
+                </button>
+
+                <button type="button" data-action="status" data-item-id="${item.id}" data-value="na"
+                  class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold border transition active:scale-[0.97] flex items-center justify-center gap-1 ${
+                    isNA
+                      ? 'bg-slate-600 text-white border-slate-600 shadow-xs'
+                      : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                  }">
+                  <span>—</span> N/A
+                </button>
+              </div>
+
+              <!-- Print-Only Status Display -->
+              <div class="hidden print-only mt-2 text-xs font-bold">
+                Status: ${isPass ? 'PASS' : isFail ? 'FAIL' : isNA ? 'N/A' : 'UNCHECKED'}
+              </div>
+
+              <!-- Notes / Corrective Action Toggle & Field -->
+              <div class="mt-2.5">
+                ${!showNoteBox ? `
+                  <button type="button" data-action="toggle-note" data-item-id="${item.id}"
+                    class="no-print text-[11px] font-semibold text-slate-500 hover:text-indigo-600 inline-flex items-center gap-1 py-1">
+                    <span>+ Add note / observation</span>
+                  </button>
+                ` : `
+                  <div class="mt-1.5">
+                    <div class="flex items-center justify-between mb-1">
+                      <label for="note-${item.id}" class="text-[11px] font-bold ${isFail ? 'text-rose-700' : 'text-slate-600'}">
+                        ${isFail ? '⚠️ Required: Findings & Immediate Corrective Action' : '📝 Observation / Note'}
+                      </label>
+                      ${!isFail && !resp.note ? `
+                        <button type="button" data-action="toggle-note" data-item-id="${item.id}" class="no-print text-[11px] text-slate-400 hover:text-slate-600">Hide</button>
+                      ` : ''}
+                    </div>
+                    <input id="note-${item.id}" type="text" data-action="note-input" data-item-id="${item.id}"
+                      value="${escapeHTML(resp.note || '')}"
+                      placeholder="${isFail ? 'Describe issue & immediate fix taken...' : 'Optional walkthrough note...'}"
+                      class="w-full rounded-xl border ${isFail ? 'border-rose-300 bg-white focus:border-rose-500 focus:ring-rose-500/20' : 'border-slate-300 bg-slate-50 focus:border-indigo-500 focus:ring-indigo-500/20'} px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:ring-2 focus:outline-none" />
+                  </div>
+                `}
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        return `
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <!-- Collapsible Section Header -->
+            <button type="button" data-action="toggle-section" data-section-id="${sec.id}"
+              class="w-full px-4 py-3.5 bg-slate-50 hover:bg-slate-100/80 border-b ${isCollapsed ? 'border-transparent' : 'border-slate-200'} flex items-center justify-between gap-3 text-left transition">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${sec.badgeColor}">${sec.badgeText}</span>
+                  <span class="text-xs font-bold text-slate-500">${secCheckedCount}/${sec.items.length} checked${secFailCount > 0 ? ` · <span class="text-rose-600">${secFailCount} fail</span>` : ''}</span>
+                </div>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">${escapeHTML(sec.title)}</h2>
+                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(sec.subtitle)}</p>
+              </div>
+              <span class="no-print shrink-0 w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 text-xs font-bold">
+                ${isCollapsed ? '▼' : '▲'}
+              </span>
+            </button>
+
+            <!-- Section Cards -->
+            <div class="${isCollapsed ? 'hidden' : 'p-3.5 space-y-3 bg-slate-50/40'}">
+              ${itemsHTML}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      container.innerHTML = sectionsHTML;
+
+      if (totalVisibleItems === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+      }
+
+      updateScoreboardAndSummary();
+    }
+
+    // =========================================================================
+    // 6. EXPORT & SUMMARY GENERATOR
+    // =========================================================================
+    function generateTextSummary() {
+      const m = calculateMetrics();
+      const ratingText = m.isUnderperforming ? 'UNDERPERFORMING ❌' : 'AT STANDARD ✅';
+      const store = state.meta.store.trim() || 'Not specified';
+      const franchisee = state.meta.franchisee.trim() || 'Not specified';
+      const dt = state.meta.datetime ? state.meta.datetime.replace('T', ' ') : 'Not specified';
+      const mod = state.meta.mod.trim() || 'Not specified';
+      const auditor = state.meta.auditor.trim() || 'Not specified';
+
+      let lines = [
+        '📋 PHILIPPINE ROCC SELF-AUDIT REPORT',
+        '====================================',
+        `Store: ${store}`,
+        `Franchisee: ${franchisee}`,
+        `Date/Time: ${dt}`,
+        `MOD: ${mod}`,
+        `Auditor/RGM: ${auditor}`,
+        `OVERALL RATING: ${ratingText}`,
+        `Progress: ${m.evaluatedCount}/${m.totalItems} checkpoints evaluated`,
+        '',
+        '📊 SCORE BREAKDOWN',
+        `• L3 Critical Gatekeepers: ${m.l3Fails} Fails (Threshold: 0)`,
+        `• Food Safety: ${m.fsL2Fails} L2 Fails | ${m.fsL1Fails}/9 L1 Points`,
+        `• Brand Standards: ${m.bsL2Fails} L2 Fails | ${m.bsL1Fails}/7 L1 Points`,
+        ''
+      ];
+
+      if (m.failedItems.length > 0) {
+        lines.push('⚠️ DEVIATIONS & CORRECTIVE ACTIONS');
+        m.failedItems.forEach((item, idx) => {
+          const fix = item.note && item.note.trim() ? item.note.trim() : 'Pending immediate action';
+          lines.push(`${idx + 1}. [${item.severity}] ${item.area}`);
+          lines.push(`   Fix: ${fix}`);
+        });
+        lines.push('');
+      } else {
+        lines.push('✅ ZERO DEVIATIONS RECORDED');
+        lines.push('');
+      }
+
+      if (state.meta.priorityFixes && state.meta.priorityFixes.trim()) {
+        lines.push('📌 PRIORITY 24–48 HOUR ACTION ITEMS');
+        lines.push(state.meta.priorityFixes.trim());
+        lines.push('');
+      }
+
+      lines.push('✍️ SIGN-OFF');
+      lines.push(`MOD: ${state.meta.sigMod.trim() || '________________'}`);
+      lines.push(`Auditor/RGM: ${state.meta.sigAuditor.trim() || '________________'}`);
+
+      return lines.join('\n');
+    }
+
+    // =========================================================================
+    // 7. UTILITIES (TOAST, MODAL, ESCAPE)
+    // =========================================================================
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(message, icon = '✓') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = message;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function openConfirmModal(title, body, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').textContent = body;
+      modal.classList.remove('hidden');
+
+      const confirmBtn = document.getElementById('modal-confirm');
+      const cancelBtn = document.getElementById('modal-cancel');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        confirmBtn.onclick = null;
+        cancelBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      confirmBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS
+    // =========================================================================
+    function bindEvents() {
+      // Metadata & Sign-off Inputs
+      const metaMap = {
+        'meta-store': 'store',
+        'meta-franchisee': 'franchisee',
+        'meta-datetime': 'datetime',
+        'meta-mod': 'mod',
+        'meta-auditor': 'auditor',
+        'priority-fixes': 'priorityFixes',
+        'sig-mod': 'sigMod',
+        'sig-auditor': 'sigAuditor'
+      };
+
+      Object.entries(metaMap).forEach(([elId, key]) => {
+        const el = document.getElementById(elId);
+        if (el) {
+          el.addEventListener('input', (e) => {
+            state.meta[key] = e.target.value;
+            saveState(false);
+          });
+        }
+      });
+
+      // Filter Pills
+      document.getElementById('filter-bar').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-pill');
+        if (!btn) return;
+        state.activeFilter = btn.dataset.filter;
+        saveState(false);
+        renderChecklist();
+      });
+
+      document.getElementById('reset-filter-btn').addEventListener('click', () => {
+        state.activeFilter = 'all';
+        saveState(false);
+        renderChecklist();
+      });
+
+      // Delegated Checklist Interactions (Pass/Fail/NA, Notes, Accordion)
+      const checklistContainer = document.getElementById('checklist-container');
+
+      checklistContainer.addEventListener('click', (e) => {
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+
+        const action = actionBtn.dataset.action;
+
+        if (action === 'toggle-section') {
+          const secId = actionBtn.dataset.sectionId;
+          state.collapsedSections[secId] = !state.collapsedSections[secId];
+          saveState(false);
+          renderChecklist();
+          return;
+        }
+
+        const itemId = actionBtn.dataset.itemId;
+        if (!itemId) return;
+
+        if (!state.responses[itemId]) {
+          state.responses[itemId] = { status: null, note: '', noteOpen: false };
+        }
+
+        if (action === 'status') {
+          const clickedValue = actionBtn.dataset.value;
+          const currentStatus = state.responses[itemId].status;
+          // Toggle off if tapping the already-active status
+          const nextStatus = currentStatus === clickedValue ? null : clickedValue;
+          state.responses[itemId].status = nextStatus;
+
+          if (nextStatus === 'fail') {
+            state.responses[itemId].noteOpen = true;
+          }
+
+          saveState(false);
+          renderChecklist();
+
+          // Auto-focus note input when Fail is selected
+          if (nextStatus === 'fail') {
+            setTimeout(() => {
+              const noteInput = document.getElementById(`note-${itemId}`);
+              if (noteInput) noteInput.focus();
+            }, 40);
+          }
+        } else if (action === 'toggle-note') {
+          state.responses[itemId].noteOpen = !state.responses[itemId].noteOpen;
+          saveState(false);
+          renderChecklist();
+          if (state.responses[itemId].noteOpen) {
+            setTimeout(() => {
+              const noteInput = document.getElementById(`note-${itemId}`);
+              if (noteInput) noteInput.focus();
+            }, 40);
+          }
+        }
+      });
+
+      checklistContainer.addEventListener('input', (e) => {
+        const target = e.target;
+        if (target.dataset.action === 'note-input') {
+          const itemId = target.dataset.itemId;
+          if (!state.responses[itemId]) {
+            state.responses[itemId] = { status: null, note: '', noteOpen: true };
+          }
+          state.responses[itemId].note = target.value;
+          saveState(false);
+          updateScoreboardAndSummary();
+        }
+      });
+
+      // Bottom Utility Buttons
+      document.getElementById('save-draft-btn').addEventListener('click', () => {
+        saveState(true);
+      });
+
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        openConfirmModal(
+          'Reset Walkthrough?',
+          'This will clear all Pass/Fail selections, notes, and store details for a fresh audit walkthrough.',
+          () => {
+            localStorage.removeItem(STORAGE_KEY);
+            state = {
+              meta: {
+                store: '',
+                franchisee: '',
+                datetime: getLocalDateTimeString(),
+                mod: '',
+                auditor: '',
+                priorityFixes: '',
+                sigMod: '',
+                sigAuditor: ''
+              },
+              responses: {},
+              collapsedSections: {},
+              activeFilter: 'all'
+            };
+            initDefaultResponses();
+            renderMetadataInputs();
+            renderChecklist();
+            showToast('Walkthrough cleared and reset', '🔄');
+          }
+        );
+      });
+
+      // Export / Summary Modal
+      const summaryModal = document.getElementById('summary-modal');
+      const summaryTextarea = document.getElementById('summary-text');
+
+      document.getElementById('export-btn').addEventListener('click', () => {
+        summaryTextarea.value = generateTextSummary();
+        summaryModal.classList.remove('hidden');
+      });
+
+      document.getElementById('close-summary-btn').addEventListener('click', () => {
+        summaryModal.classList.add('hidden');
+      });
+
+      summaryModal.addEventListener('click', (e) => {
+        if (e.target === summaryModal) {
+          summaryModal.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('copy-summary-btn').addEventListener('click', () => {
+        summaryTextarea.select();
+        summaryTextarea.setSelectionRange(0, 99999);
+        try {
+          document.execCommand('copy');
+          showToast('Report summary copied to clipboard!', '📋');
+        } catch (err) {
+          showToast('Select text and copy manually', '⚠️');
+        }
+      });
+
+      document.getElementById('print-report-btn').addEventListener('click', () => {
+        summaryModal.classList.add('hidden');
+        // Expand all sections before printing so full audit prints cleanly
+        state.collapsedSections = {};
+        state.activeFilter = 'all';
+        renderChecklist();
+        setTimeout(() => {
+          window.print();
+        }, 120);
+      });
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderMetadataInputs();
+      renderChecklist();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
